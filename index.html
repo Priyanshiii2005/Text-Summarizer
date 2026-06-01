@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Text Summarizer</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body{
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      background: linear-gradient(135deg,#4facfe,#00f2fe);
+      padding:20px;
+    }
+
+    .container{
+      width:100%;
+      max-width:900px;
+      background:white;
+      border-radius:20px;
+      padding:30px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    .title{
+      text-align:center;
+      margin-bottom:25px;
+    }
+
+    .title h1{
+      color:#222;
+      font-size:40px;
+      margin-bottom:10px;
+    }
+
+    .title p{
+      color:gray;
+      font-size:16px;
+    }
+
+    .input-section,
+    .output-section{
+      margin-top:20px;
+    }
+
+    textarea{
+      width:100%;
+      min-height:220px;
+      border:none;
+      outline:none;
+      resize:none;
+      padding:20px;
+      border-radius:15px;
+      background:#f3f7ff;
+      font-size:16px;
+      line-height:1.6;
+      box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+    }
+
+    .buttons{
+      display:flex;
+      gap:15px;
+      margin-top:20px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      flex:1;
+      padding:14px;
+      border:none;
+      border-radius:12px;
+      font-size:16px;
+      cursor:pointer;
+      transition:0.3s;
+      color:white;
+      font-weight:bold;
+    }
+
+    .summarize-btn{
+      background:#007bff;
+    }
+
+    .summarize-btn:hover{
+      background:#0056b3;
+    }
+
+    .clear-btn{
+      background:#ff4d4d;
+    }
+
+    .clear-btn:hover{
+      background:#cc0000;
+    }
+
+    .copy-btn{
+      background:#28a745;
+      margin-top:15px;
+      width:100%;
+    }
+
+    .copy-btn:hover{
+      background:#1e7e34;
+    }
+
+    .output-box{
+      margin-top:15px;
+      background:#f3f7ff;
+      padding:20px;
+      border-radius:15px;
+      min-height:180px;
+      line-height:1.7;
+      color:#333;
+      box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+    }
+
+    .stats{
+      display:flex;
+      justify-content:space-between;
+      margin-top:15px;
+      color:#555;
+      font-size:14px;
+    }
+
+    @media(max-width:768px){
+      .title h1{
+        font-size:30px;
+      }
+
+      .buttons{
+        flex-direction:column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <div class="title">
+      <h1>AI Text Summarizer</h1>
+      <p>Paste your paragraph and get a quick summary instantly</p>
+    </div>
+
+    <div class="input-section">
+
+      <textarea 
+        id="inputText" 
+        placeholder="Enter or paste your long text here..."
+      ></textarea>
+
+      <div class="stats">
+        <span id="wordCount">Words: 0</span>
+        <span id="charCount">Characters: 0</span>
+      </div>
+
+      <div class="buttons">
+        <button class="summarize-btn" onclick="summarizeText()">
+          Summarize
+        </button>
+
+        <button class="clear-btn" onclick="clearText()">
+          Clear
+        </button>
+      </div>
+
+    </div>
+
+    <div class="output-section">
+
+      <h2 style="margin-top:30px;">Summary</h2>
+
+      <div class="output-box" id="output">
+        Your summarized text will appear here...
+      </div>
+
+      <button class="copy-btn" onclick="copySummary()">
+        Copy Summary
+      </button>
+
+    </div>
+
+  </div>
+
+  <script>
+
+    const inputText = document.getElementById("inputText");
+    const wordCount = document.getElementById("wordCount");
+    const charCount = document.getElementById("charCount");
+
+    inputText.addEventListener("input", () => {
+
+      let text = inputText.value;
+
+      charCount.innerText = "Characters: " + text.length;
+
+      let words = text.trim().split(/\s+/).filter(word => word.length > 0);
+
+      wordCount.innerText = "Words: " + words.length;
+    });
+
+    function summarizeText(){
+
+      let text = inputText.value;
+
+      if(text.trim() === ""){
+        alert("Please enter some text!");
+        return;
+      }
+
+      let sentences = text.match(/[^.!?]+[.!?]+/g);
+
+      if(!sentences){
+        document.getElementById("output").innerText = text;
+        return;
+      }
+
+      let words = text.toLowerCase().match(/\w+/g);
+
+      let frequency = {};
+
+      words.forEach(word => {
+
+        if(frequency[word]){
+          frequency[word]++;
+        }
+        else{
+          frequency[word] = 1;
+        }
+      });
+
+      let sentenceScores = sentences.map(sentence => {
+
+        let sentenceWords = sentence.toLowerCase().match(/\w+/g);
+
+        let score = 0;
+
+        sentenceWords.forEach(word => {
+          score += frequency[word] || 0;
+        });
+
+        return {
+          sentence: sentence,
+          score: score
+        };
+      });
+
+      sentenceScores.sort((a,b) => b.score - a.score);
+
+      let summary = sentenceScores
+        .slice(0,3)
+        .map(item => item.sentence)
+        .join(" ");
+
+      document.getElementById("output").innerText = summary;
+    }
+
+    function clearText(){
+
+      inputText.value = "";
+
+      document.getElementById("output").innerText =
+        "Your summarized text will appear here...";
+
+      wordCount.innerText = "Words: 0";
+      charCount.innerText = "Characters: 0";
+    }
+
+    function copySummary(){
+
+      let summary =
+        document.getElementById("output").innerText;
+
+      navigator.clipboard.writeText(summary);
+
+      alert("Summary copied!");
+    }
+
+  </script>
+
+</body>
+</html>
